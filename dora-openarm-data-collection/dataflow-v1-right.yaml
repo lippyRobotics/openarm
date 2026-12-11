@@ -1,0 +1,73 @@
+# Copyright 2026 Enactic, Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Modified in 2026 by lippyRobotics students for a single OpenArm v1 right arm.
+#
+# Single-arm (right, can0) Meta Quest teleop for the v1 unit. No UI, recorder,
+# cameras or lifter. quest_teleop/start_server.sh sets up CAN and the firewall, then runs:
+#
+#   dora run dataflow-v1-right.yaml --uv
+#
+# Quest trigger (analog 0..1) -> gripper angle, linear: 0 = open, 1 = closed.
+# Hold the trigger about half-way or more to ALIGN the arm to your hand; the arm
+# then creeps to your hand pose at a limited rate and follows once aligned.
+
+nodes:
+  - id: webxr
+    path: dora-openarm-webxr
+    env:
+      TLS_CERTIFICATE_FILE: "nodes/dora-openarm-webxr/example/server.crt"
+      TLS_KEY_FILE: "nodes/dora-openarm-webxr/example/server.key"
+      VIEW_CONFIGURATION_FILE: "view-webxr-v1-right.yaml"
+      # No STUN server: the headset and the PC connect over the local network only.
+      ICE_SERVERS: "[]"
+      # Right gripper angle in degrees at trigger 0 (open) and trigger 1 (closed).
+      GRIPPER_OPEN_DEG: "-55"
+      GRIPPER_CLOSED_DEG: "0"
+    inputs:
+      tick: dora/timer/millis/4
+    outputs:
+      - pose_right
+      - trigger_right
+      - button_a
+      - button_b
+      - status
+
+  - id: ik
+    path: dora-openarm-ik
+    args: >-
+      --mode right
+      --xml lib/openarm_mujoco/v1/scene_teleop.xml
+      --frame-right right_ee_control_point --frame-type-right site
+      --origin-frame world
+      --tick-hz 250 --max-iters 5 --damping 0.1
+      --posture-cost 0 --lm-damping 0.01 --limit-velocity
+      --config configs/ik_v1_right.yaml
+    inputs:
+      target_right: webxr/pose_right
+    outputs:
+      - position_right
+      - status
+
+  - id: right
+    path: dora-openarm
+    args: >-
+      --side right --can-interface can0
+      --config configs/openarm_v1_right.yaml
+      --start-on-startup
+      --align-trigger gripper --align-gripper-threshold-deg -30
+    inputs:
+      move_position: ik/position_right
+    outputs:
+      - status

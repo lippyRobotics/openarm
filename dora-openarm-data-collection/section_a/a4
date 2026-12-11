@@ -1,0 +1,72 @@
+#!/bin/bash
+# A4: record a pickup with the Quest, then check it. Ctrl-C ends recording.
+# Usage: section_a/a4 [headset IP]
+# Without an IP, and with firewalld running, the first device that opens the page
+# is let through the firewall until this script ends.
+set -euo pipefail
+
+DIR="$(dirname "$(readlink -f "$0")")"
+[ $# -le 1 ] || { echo "Usage: section_a/a4 [headset IP]" >&2; exit 2; }
+IP="${1:-}"
+newest() { ls -d "$DIR"/../data/pickup-* 2>/dev/null | tail -n 1; }
+
+# IPv4 address of the first other machine connected to the page
+headset() {
+  local own
+  own=" $(ip -4 -o addr show | awk '{sub("/.*", "", $4); print $4}' | tr '\n' ' ') "
+  ss -Htan 'sport = :8443' | awk -v own="$own" '
+    $1 != "LISTEN" {
+      peer = $5; sub(/:[0-9]+$/, "", peer); gsub(/\[|\]|::ffff:/, "", peer)
+      if (peer ~ /^[0-9.]+$/ && peer !~ /^(127|0)\./ && !index(own, " " peer " ")) {
+        print peer; exit
+      }
+    }'
+}
+
+watcher=
+added="$(mktemp)"
+cleanup() {
+  [ -z "$watcher" ] || kill "$watcher" 2>/dev/null || true
+  if [ -s "$added" ]; then
+    sudo firewall-cmd --zone=trusted --remove-source="$(cat "$added")" >/dev/null || true
+  fi
+  rm -f "$added"
+}
+trap cleanup EXIT
+
+if [ -z "$IP" ] && systemctl is-active --quiet firewalld; then
+  sudo -v  # ask for the sudo password before the background watcher starts
+  (
+    while true; do
+      sudo -n -v 2>/dev/null || true  # keep the password from expiring
+      found="$(headset)"
+      if [ -n "$found" ] && [ ! -s "$added" ]; then
+        if firewall-cmd --zone=trusted --query-source="$found" >/dev/null 2>&1; then
+          printf '\n>>> Headset %s connected. Reload the page, then press Start.\n\n' "$found"
+          break
+        elif sudo -n firewall-cmd --zone=trusted --add-source="$found" >/dev/null; then
+          echo "$found" > "$added"
+          printf '\n>>> Headset %s allowed. Reload the page, then press Start.\n\n' "$found"
+        else
+          printf '\n>>> Could not allow %s. In another terminal run:\n    sudo firewall-cmd --zone=trusted --add-source=%s\n\n' "$found" "$found"
+          break
+        fi
+      fi
+      sleep 1
+    done
+  ) &
+  watcher=$!
+  echo "Open the address below on the Quest and wait for the '>>> Headset' line."
+fi
+
+before="$(newest || true)"
+trap : INT  # let Ctrl-C stop the recorder without ending this script
+"$DIR/record_pickup" --quest-ip "$IP" || true
+trap - INT
+after="$(newest || true)"
+[ "$after" != "$before" ] || { echo "No new recording to check." >&2; exit 1; }
+[ -f "$after/metadata.yaml" ] || {
+  echo "No episode was saved. Press A to start recording and A again to save, then Ctrl-C." >&2
+  exit 1
+}
+python3 "$DIR/inspect_episode.py" "$after"

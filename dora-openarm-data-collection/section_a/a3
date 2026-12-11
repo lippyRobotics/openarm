@@ -1,0 +1,3 @@
+#!/bin/bash
+# A3: three gripper open-close cycles
+exec python3 "$(dirname "$(readlink -f "$0")")/a3_gripper_cycles.py" "$@"

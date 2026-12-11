@@ -1,0 +1,17 @@
+location: Lab
+operator: Team
+
+tasks:
+  - prompt: Pick up the cube.
+    description: Reach, grasp and lift one cube from the table.
+
+equipment:
+  id: OpenArmPedestal
+  version: "1.0"
+  embodiments:
+    arms:
+      id: OpenArm
+      version: "1.0"
+  perceptions:
+    cameras:
+      ceiling: {}

@@ -1,0 +1,7 @@
+cycle  state   command(deg)  measured(deg)
+    1  open           -45.0          -44.0
+    1  closed           0.0           -1.2
+    2  open           -45.0          -44.0
+    2  closed           0.0           -1.2
+    3  open           -45.0          -44.0
+    3  closed           0.0           -1.2

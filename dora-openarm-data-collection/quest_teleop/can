@@ -1,0 +1,17 @@
+#!/bin/bash
+# Set up the CAN FD link and check that the motors answer.
+# Usage: quest_teleop/can [interface (default: can0)]
+set -euo pipefail
+
+IFACE="${1:-can0}"
+# Make openarm-can-cli and its library findable
+export PATH="$HOME/.local/bin:$PATH"
+export LD_LIBRARY_PATH="$HOME/.local/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+[ -d "/sys/class/net/$IFACE" ] || { echo "$IFACE not found. Plug in the CAN adapter." >&2; exit 1; }
+# 1 Mbit/s for the arbitration phase, 5 Mbit/s for data (CAN FD); restart after bus-off
+sudo ip link set "$IFACE" down
+sudo ip link set "$IFACE" type can bitrate 1000000 dbitrate 5000000 fd on restart-ms 100
+sudo ip link set "$IFACE" up
+echo "$IFACE is up. All 8 motors should answer:"
+openarm-can-cli -i "$IFACE" monitor -d 3000
