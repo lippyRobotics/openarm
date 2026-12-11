@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Replay waypoint 1, waypoint 2, then home, for several cycles, and log the run."""
+
+import argparse
+import pathlib
+
+import common
+import numpy as np
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Replay waypoint 1, waypoint 2, home")
+    parser.add_argument("--file", type=pathlib.Path, default=common.WAYPOINTS)
+    parser.add_argument("-i", "--interface", default="can0")
+    parser.add_argument("--speed", type=float, default=20.0,
+                        help="speed of the farthest joint, deg/s (max 45)")
+    parser.add_argument("--dwell", type=float, default=1.0,
+                        help="pause at each point, s")
+    parser.add_argument("--repeat", type=int, default=3)
+    parser.add_argument("--log-dir", type=pathlib.Path, default=common.RESULTS,
+                        help="folder for the CSV log")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="print the plan without touching the arm")
+    parser.add_argument("-y", "--yes", action="store_true", help="skip the prompt")
+    args = parser.parse_args()
+    if not 0 < args.speed <= 45 or args.repeat < 1 or args.dwell < 0:
+        parser.error("need 0 < --speed <= 45, --repeat >= 1, --dwell >= 0")
+
+    # waypoints.json holds exactly two points, written by record_waypoints
+    first, second = common.load_waypoints(args.file)
+    route = [("waypoint 1", first), ("waypoint 2", second), ("home", common.HOME)]
+    print("Joint angles (deg), J1..J7, gripper:")
+    for name, target in route:
+        print(f"  {name:11s}{common.degrees(target)}")
+    print(f"{args.repeat} cycles at {args.speed:g} deg/s")
+    if args.dry_run:
+        return
+
+    arm = common.open_arm(args.interface)
+    common.confirm(args.yes)
+    log = common.Log("waypoints", args.log_dir)
+    speed = np.deg2rad(args.speed)
+
+    # Repeat the route: move to each point, then pause so the arm settles
+    def body():
+        for cycle in range(1, args.repeat + 1):
+            for name, target in route:
+                print(f"cycle {cycle}/{args.repeat}: -> {name}", flush=True)
+                common.move(arm, target, speed, log, f"{cycle} {name}")
+                common.hold(arm, args.dwell, log, f"{cycle} {name}")
+        print("Done.")
+
+    common.session(arm, body)
+    print(f"Log: {log.path}")
+    print(f"Plot: python3 quest_teleop/plot_joint.py {log.path} --joint 1")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,3 @@
+#!/bin/bash
+# Set up CAN and check the motors
+exec "$(dirname "$(readlink -f "$0")")/../quest_teleop/can" "$@"

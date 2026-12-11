@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Record a pickup: add a camera, record gate, UI and recorder to the teleop dataflow, then run it."""
+
+import os
+import pathlib
+import sys
+import time
+
+# Make quest_teleop/common.py importable
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "quest_teleop"))
+
+import common
+import yaml
+
+if {"-h", "--help"} & set(sys.argv[1:]):
+    print("Usage: section_a/record_pickup [--quest-ip IP]\n"
+          "Runs Quest teleop with the camera, record gate, episode UI and recorder.")
+    sys.exit(0)
+
+# Start from the teleop dataflow.
+flow = yaml.safe_load((common.REPO / "dataflow-v1-right.yaml").read_text())
+right = next(n for n in flow["nodes"] if n["id"] == "right")
+# Make the arm node publish its measured state each time a new command arrives
+right["inputs"]["request_state"] = "ik/position_right"
+right["outputs"].append("state")
+
+# Describes the robot, task and camera in the saved dataset
+metadata = "section_a/metadata_v1_right.yaml"
+# Quest buttons A and B; queue_size 100 so no press is dropped
+buttons = {name: {"source": f"webxr/{name}", "queue_size": 100}
+           for name in ("button_a", "button_b")}
+flow["nodes"] += [
+    {
+        # RealSense color frames, about 30 per second (33 ms timer)
+        "id": "camera",
+        "path": "section_a/realsense_node.py",
+        "inputs": {"tick": "dora/timer/millis/33"},
+        "outputs": ["image"],
+    },
+    {
+        # A starts an episode only when the arm is aligned and following; while an episode
+        # is recording, A and B both pass (see record_gate.py)
+        "id": "gate",
+        "path": "section_a/record_gate.py",
+        "inputs": {
+            **buttons,
+            "status": "right/status",
+            "command": "ik/position_right",
+            "state": "right/state",
+            "episode": "ui/command",
+        },
+        "outputs": ["button_a", "button_b"],
+    },
+    {
+        # Web page and episode controller: A starts and saves an episode, B marks it failed
+        "id": "ui",
+        "path": "dora-openarm-data-collection-ui",
+        "env": {"METADATA_FILE": metadata},
+        "inputs": {
+            "tick": "dora/timer/secs/1",
+            "button_a": {"source": "gate/button_a", "queue_size": 100},
+            "button_b": {"source": "gate/button_b", "queue_size": 100},
+            "camera_ceiling": {"source": "camera/image", "queue_size": 1},
+            "arm_status_right": "right/status",
+            "arm_state_right": "right/state",
+        },
+        "outputs": ["command", "arm_command"],
+    },
+    {
+        # Writes each episode to data/pickup-<time>/: commands, measured state and frames
+        "id": "recorder",
+        "path": "dora-openarm-dataset-recorder",
+        "env": {
+            "METADATA_FILE": metadata,
+            "DIRECTORY": "data",
+            "NAME": f"pickup-{time.strftime('%Y%m%d_%H%M%S')}",
+        },
+        "inputs": {
+            "command": "ui/command",
+            "arm_right_action": "ik/position_right",
+            "arm_right_observation": "right/state",
+            "camera_ceiling": "camera/image",
+        },
+    },
+]
+# The generated file is rewritten on every run and is not meant to be edited
+generated = common.REPO / "dataflow-v1-right-pickup.gen.yaml"
+generated.write_text(yaml.safe_dump(flow, sort_keys=False))
+
+print("Episode page: http://localhost:8000/")
+print("Quest A: start / save success. Quest B: save fail. Ctrl-C: quit.")
+# Hand over to start_server.sh (CAN, firewall, dora run) with the generated dataflow
+os.environ["DATAFLOW"] = generated.name
+server = str(common.REPO / "quest_teleop" / "start_server.sh")
+os.execv(server, ["start_server.sh", *sys.argv[1:]])

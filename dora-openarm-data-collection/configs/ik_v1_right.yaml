@@ -1,0 +1,3 @@
+# IK speed caps for the v1 right arm (rad/s, J1-J7), used by `ik --config`.
+# Keep these below joint_velocity_limits in openarm_v1_right.yaml.
+arm_velocity_limits: [0.8, 0.8, 1.3, 1.3, 2.4, 2.4, 2.4]

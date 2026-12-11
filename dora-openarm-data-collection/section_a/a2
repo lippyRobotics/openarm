@@ -1,0 +1,15 @@
+#!/bin/bash
+# A2: waypoint cycles (three by default) at 10 deg/s, then plot commanded against
+# measured for J1
+# Usage: section_a/a2 [run_waypoints options]
+set -euo pipefail
+
+DIR="$(dirname "$(readlink -f "$0")")"
+newest() { ls "$DIR"/results/waypoints_*.csv 2>/dev/null | tail -n 1; }
+
+before="$(newest || true)"
+"$DIR/../quest_teleop/run_waypoints" --speed 10 --log-dir "$DIR/results" "$@"
+after="$(newest || true)"
+[ "$after" != "$before" ] || exit 0  # nothing was recorded (e.g. --dry-run)
+python3 "$DIR/../quest_teleop/plot_joint.py" "$after" --joint 1
+echo "Plot: ${after%.csv}_J1.png"

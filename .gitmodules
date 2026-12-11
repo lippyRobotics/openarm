@@ -1,0 +1,60 @@
+[submodule "dora-openarm-data-collection/lib/openarm_can"]
+	path = dora-openarm-data-collection/lib/openarm_can
+	url = https://github.com/enactic/openarm_can.git
+[submodule "dora-openarm-data-collection/lib/openarm_control"]
+	path = dora-openarm-data-collection/lib/openarm_control
+	url = https://github.com/enactic/openarm_control.git
+[submodule "dora-openarm-data-collection/lib/openarm_driver"]
+	path = dora-openarm-data-collection/lib/openarm_driver
+	url = https://github.com/enactic/openarm_driver.git
+[submodule "dora-openarm-data-collection/lib/openarm_ker"]
+	path = dora-openarm-data-collection/lib/openarm_ker
+	url = https://github.com/enactic/openarm_ker.git
+[submodule "dora-openarm-data-collection/lib/openarm_mujoco"]
+	path = dora-openarm-data-collection/lib/openarm_mujoco
+	url = https://github.com/lippyRobotics/openarm_mujoco.git
+	branch = v1-right-section-a
+[submodule "dora-openarm-data-collection/nodes/dora-openarm"]
+	path = dora-openarm-data-collection/nodes/dora-openarm
+	url = https://github.com/lippyRobotics/dora-openarm.git
+	branch = v1-right-section-a
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-cell-lifter"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-cell-lifter
+	url = https://github.com/enactic/dora-openarm-cell-lifter.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-data-collection-ui"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-data-collection-ui
+	url = https://github.com/enactic/dora-openarm-data-collection-ui.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-dataset-recorder"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-dataset-recorder
+	url = https://github.com/enactic/dora-openarm-dataset-recorder.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-dummy"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-dummy
+	url = https://github.com/enactic/dora-openarm-dummy.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-dummy-camera"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-dummy-camera
+	url = https://github.com/enactic/dora-openarm-dummy-camera.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-dummy-ker"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-dummy-ker
+	url = https://github.com/enactic/dora-openarm-dummy-ker.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-ker"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-ker
+	url = https://github.com/enactic/dora-openarm-ker.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-kinematics"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-kinematics
+	url = https://github.com/enactic/dora-openarm-kinematics.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-mujoco"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-mujoco
+	url = https://github.com/enactic/dora-openarm-mujoco.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-quitter"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-quitter
+	url = https://github.com/enactic/dora-openarm-quitter.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-vr"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-vr
+	url = https://github.com/enactic/dora-openarm-vr.git
+[submodule "dora-openarm-data-collection/nodes/dora-openarm-webxr"]
+	path = dora-openarm-data-collection/nodes/dora-openarm-webxr
+	url = https://github.com/lippyRobotics/dora-openarm-webxr.git
+	branch = v1-right-section-a
+[submodule "dora-openarm-data-collection/nodes/dora-opencv-image-splitter"]
+	path = dora-openarm-data-collection/nodes/dora-opencv-image-splitter
+	url = https://github.com/enactic/dora-opencv-image-splitter.git
